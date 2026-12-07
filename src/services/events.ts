@@ -62,7 +62,7 @@ class EventBroadcaster {
       try {
         controller.enqueue(data);
         successCount++;
-      } catch (error) {
+      } catch {
         // Connection is closed, remove it
         console.log('🔌 Removing dead SSE connection');
         this.connections.delete(controller);
@@ -83,7 +83,7 @@ class EventBroadcaster {
     for (const controller of this.connections) {
       try {
         controller.enqueue(data);
-      } catch (error) {
+      } catch {
         this.connections.delete(controller);
       }
     }

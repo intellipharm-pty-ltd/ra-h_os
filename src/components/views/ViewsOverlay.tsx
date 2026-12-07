@@ -184,29 +184,6 @@ function SkeletonCard() {
   );
 }
 
-const pickerRowStyle: React.CSSProperties = {
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'space-between',
-  width: '100%',
-  padding: '7px 10px',
-  background: 'transparent',
-  border: 'none',
-  borderRadius: '5px',
-  color: 'var(--rah-text-secondary)',
-  fontSize: '12px',
-  cursor: 'pointer',
-  textAlign: 'left',
-};
-
-const pickerCountStyle: React.CSSProperties = {
-  color: 'var(--rah-text-muted)',
-  fontSize: '10px',
-  background: 'var(--rah-bg-active)',
-  padding: '1px 6px',
-  borderRadius: '10px',
-};
-
 export default function ViewsOverlay({
   onNodeClick,
   onNodeOpenInOtherPane,

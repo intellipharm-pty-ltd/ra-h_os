@@ -143,7 +143,22 @@ export const youtubeExtractTool = tool({
         };
       }
 
-      let result: { success: boolean; source?: string; metadata?: any; error?: string };
+      let result: {
+        success: boolean;
+        source?: string;
+        metadata?: {
+          video_title?: string;
+          channel_name?: string;
+          channel_url?: string;
+          thumbnail_url?: string;
+          video_id?: string;
+          transcript_length?: number;
+          total_segments?: number;
+          language?: string;
+          extraction_method?: string;
+        };
+        error?: string;
+      };
 
       console.log('📝 Using TypeScript yt-dlp extractor');
       try {
@@ -164,10 +179,10 @@ export const youtubeExtractTool = tool({
           },
           error: extractionResult.error
         };
-      } catch (error: any) {
+      } catch (error) {
         result = {
           success: false,
-          error: error.message || 'TypeScript extraction failed'
+          error: (error instanceof Error && error.message) || 'TypeScript extraction failed'
         };
       }
 

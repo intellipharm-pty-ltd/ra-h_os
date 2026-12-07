@@ -113,7 +113,21 @@ export const paperExtractTool = tool({
         };
       }
 
-      let result: { success: boolean; source?: string; metadata?: any; error?: string };
+      let result: {
+        success: boolean;
+        source?: string;
+        metadata?: {
+          title?: string;
+          author?: string;
+          pages?: number;
+          info?: Record<string, unknown>;
+          text_length?: number;
+          file_size?: number;
+          filename?: string;
+          extraction_method?: string;
+        };
+        error?: string;
+      };
 
       try {
         const extractionResult = await extractPaper(url);
@@ -129,10 +143,10 @@ export const paperExtractTool = tool({
             extraction_method: 'typescript'
           }
         };
-      } catch (error: any) {
+      } catch (error) {
         result = {
           success: false,
-          error: error.message || 'TypeScript extraction failed'
+          error: (error instanceof Error && error.message) || 'TypeScript extraction failed'
         };
       }
 

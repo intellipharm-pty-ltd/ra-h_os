@@ -11,13 +11,18 @@ export interface SQLiteConfig {
   vecExtensionPath: string;
 }
 
-export interface SQLiteQueryResult<T = any> {
+export interface SQLiteQueryResult<T = Record<string, unknown>> {
   rows: T[];
   changes?: number;
   lastInsertRowid?: number;
 }
 
 type FtsSurfaceName = 'nodes' | 'chunks';
+
+/** Row shape returned by `PRAGMA table_info(<table>)`. */
+interface TableColumnInfo {
+  name: string;
+}
 type VectorTableName = 'vec_nodes' | 'vec_chunks';
 
 interface IntegrityProbeResult {
@@ -154,9 +159,9 @@ class SQLiteClient {
     return SQLiteClient.instance;
   }
 
-  public query<T extends Record<string, any> = any>(
+  public query<T extends object = Record<string, unknown>>(
     sql: string, 
-    params?: any[]
+    params?: unknown[]
   ): SQLiteQueryResult<T> {
     try {
       return this.runWithBusyRetry(() => {
@@ -271,7 +276,7 @@ class SQLiteClient {
 
   public async checkTables(): Promise<string[]> {
     try {
-      const result = this.query(
+      const result = this.query<{ name: string }>(
         "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
       );
       return result.rows.map(row => row.name);
@@ -695,7 +700,7 @@ class SQLiteClient {
         // 6) Clean up removed chat_memory_state table
         try {
           this.db.exec(`DROP TABLE IF EXISTS chat_memory_state;`);
-        } catch (e) {
+        } catch {
           // Ignore if table doesn't exist
         }
 
@@ -718,7 +723,7 @@ class SQLiteClient {
 
       // 7) Ensure agents table schema (backward compatibility)
       try {
-        const agentCols = this.db.prepare('PRAGMA table_info(agents)').all() as any[];
+        const agentCols = this.db.prepare('PRAGMA table_info(agents)').all() as TableColumnInfo[];
         if (agentCols.length) {
           const hasKey = agentCols.some(col => col.name === 'key');
           const hasComponentKey = agentCols.some(col => col.name === 'component_key');
@@ -743,8 +748,8 @@ class SQLiteClient {
       // 8) Ensure chats schema (remove legacy focused_memory_id, ensure agent columns)
       if (hasChats) {
         try {
-          let chatCols = this.db.prepare('PRAGMA table_info(chats)').all() as any[];
-          const hasFocusedMemoryId = chatCols.some((c: any) => c.name === 'focused_memory_id');
+          let chatCols = this.db.prepare('PRAGMA table_info(chats)').all() as TableColumnInfo[];
+          const hasFocusedMemoryId = chatCols.some((c) => c.name === 'focused_memory_id');
           if (hasFocusedMemoryId) {
             console.log('Removing legacy chats.focused_memory_id column');
             let flippedForeignKeys = false;
@@ -789,13 +794,13 @@ class SQLiteClient {
                 try { this.db.exec('PRAGMA foreign_keys=ON;'); } catch {}
               }
             }
-            chatCols = this.db.prepare('PRAGMA table_info(chats)').all() as any[];
+            chatCols = this.db.prepare('PRAGMA table_info(chats)').all() as TableColumnInfo[];
           }
 
           this.db.exec("CREATE INDEX IF NOT EXISTS idx_chats_thread ON chats(thread_id);");
 
           const ensureCol = (name: string, ddl: string) => {
-            if (!chatCols.some((c: any) => c.name === name)) {
+            if (!chatCols.some((c) => c.name === name)) {
               try { this.db.exec(ddl); } catch (colErr) { console.warn(`Failed to add chats.${name}`, colErr); }
             }
           };
@@ -808,9 +813,9 @@ class SQLiteClient {
 
       try {
         const chatColsPost = hasChats
-          ? this.db.prepare('PRAGMA table_info(chats)').all() as any[]
+          ? this.db.prepare('PRAGMA table_info(chats)').all() as TableColumnInfo[]
           : [];
-        const stillHasFocusedMemoryId = chatColsPost.some((c: any) => c.name === 'focused_memory_id');
+        const stillHasFocusedMemoryId = chatColsPost.some((c) => c.name === 'focused_memory_id');
         if (stillHasFocusedMemoryId) {
           console.warn('Skipping legacy memory table drop because chats.focused_memory_id is still present.');
         } else {
@@ -1023,9 +1028,10 @@ class SQLiteClient {
     const tryRead = (table: string) => {
       try {
         this.db.prepare(`SELECT COUNT(*) as c FROM ${table}`).get();
-      } catch (e: any) {
-        const msg = String(e?.message || '');
-        const code = (e && e.code) ? String(e.code) : '';
+      } catch (e) {
+        const err = e as { message?: unknown; code?: unknown } | null;
+        const msg = String(err?.message || '');
+        const code = err?.code ? String(err.code) : '';
         if (code === 'SQLITE_CORRUPT_VTAB' || msg.includes('database disk image is malformed') || msg.includes('CORRUPT_VTAB')) {
           if (!this.maintenanceMode) {
             console.warn(
@@ -1405,10 +1411,11 @@ class SQLiteClient {
     return this.getIntegrityReport().ftsTables[tableName];
   }
 
-  private handleError(error: any): DatabaseError {
+  private handleError(error: unknown): DatabaseError {
+    const err = (error ?? {}) as { message?: string; code?: string };
     return {
-      message: error.message || 'SQLite operation failed',
-      code: error.code || 'SQLITE_ERROR',
+      message: err.message || 'SQLite operation failed',
+      code: err.code || 'SQLITE_ERROR',
       details: error
     };
   }

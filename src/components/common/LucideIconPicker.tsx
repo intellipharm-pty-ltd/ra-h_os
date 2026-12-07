@@ -410,7 +410,7 @@ export default function LucideIconPicker({ selectedIcon, onSelect, onClose }: Lu
           color: '#666',
           fontSize: '13px'
         }}>
-          No icons match "{searchQuery}"
+          No icons match &quot;{searchQuery}&quot;
         </div>
       )}
     </div>

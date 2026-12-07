@@ -238,8 +238,8 @@ export function logEvalToolCall(entry: EvalToolCallLog) {
       ? String(entry.error)
       : null;
   const success = typeof entry.error === 'undefined'
-    ? entry.result && typeof (entry.result as any).success === 'boolean'
-      ? ((entry.result as any).success ? 1 : 0)
+    ? entry.result && typeof (entry.result as { success?: unknown }).success === 'boolean'
+      ? ((entry.result as { success: boolean }).success ? 1 : 0)
       : 1
     : 0;
 

@@ -12,30 +12,66 @@ function truncateOrDefault(value: string, limit = 180, fallback = ''): string {
   return `${value.slice(0, limit - 1)}…`;
 }
 
-export function summarizeToolExecution(toolName: string, args: any, result: any): string {
+/** Tool arguments this summariser knows how to read. */
+interface ToolArgs {
+  step?: unknown;
+  purpose?: unknown;
+  thoughts?: unknown;
+  next_action?: unknown;
+  query?: unknown;
+  title?: unknown;
+}
+
+/** Loose shape of a tool's `{ success, data }` result payload. */
+interface ToolResultPayload {
+  success?: unknown;
+  error?: unknown;
+  message?: unknown;
+  data?: {
+    trace?: ToolArgs;
+    query?: unknown;
+    results?: unknown;
+    chunks?: unknown;
+    nodes?: unknown;
+    edges?: unknown;
+    reason?: unknown;
+    title?: unknown;
+    formatted_display?: unknown;
+    count?: unknown;
+  };
+}
+
+function asArray<T>(value: unknown): T[] {
+  return Array.isArray(value) ? (value as T[]) : [];
+}
+
+export function summarizeToolExecution(toolName: string, rawArgs: unknown, rawResult: unknown): string {
   const fallback = `${toolName} completed.`;
 
-  if (typeof result === 'string') {
-    const trimmed = result.trim();
+  if (typeof rawResult === 'string') {
+    const trimmed = rawResult.trim();
     return trimmed || fallback;
   }
 
-  if (!result || typeof result !== 'object') {
+  if (!rawResult || typeof rawResult !== 'object') {
     return fallback;
   }
+
+  const result = rawResult as ToolResultPayload;
+  const args = (rawArgs ?? undefined) as ToolArgs | undefined;
 
   if (result.success === false) {
     const error = ensureString(result.error) || 'unknown error';
     return `${toolName} failed: ${error}`;
   }
 
-  const message = ensureString((result as any).message);
+  const message = ensureString(result.message);
   if (message) {
     return message;
   }
 
   if (toolName === 'think') {
-    const trace = (result as any).data?.trace ?? args ?? {};
+    const trace: ToolArgs = result.data?.trace ?? args ?? {};
     const step = ensureNumber(trace.step ?? args?.step);
     const purpose = ensureString(trace.purpose ?? args?.purpose) || 'planning';
     const thoughts = ensureString(trace.thoughts ?? args?.thoughts);
@@ -53,9 +89,9 @@ export function summarizeToolExecution(toolName: string, args: any, result: any)
 
   if (toolName === 'webSearch') {
     const query = ensureString(args?.query) || ensureString(result.data?.query);
-    const results = Array.isArray(result.data?.results) ? result.data.results : [];
+    const results = asArray<{ title?: unknown; url?: unknown }>(result.data?.results);
     if (results.length > 0) {
-      const items = results.slice(0, 3).map((entry: any) => {
+      const items = results.slice(0, 3).map((entry) => {
         const title = ensureString(entry.title) || ensureString(entry.url) || 'Result';
         const url = ensureString(entry.url);
         return url ? `${truncateOrDefault(title, 80, title)} (${url})` : truncateOrDefault(title, 80, title);
@@ -67,7 +103,7 @@ export function summarizeToolExecution(toolName: string, args: any, result: any)
 
   if (toolName === 'searchContentEmbeddings') {
     const query = ensureString(args?.query) || ensureString(result.data?.query);
-    const chunks = Array.isArray(result.data?.chunks) ? result.data.chunks : [];
+    const chunks = asArray<{ text?: unknown; node_id?: unknown }>(result.data?.chunks);
     if (chunks.length > 0) {
       const top = chunks[0];
       const snippet = ensureString(top.text);
@@ -79,12 +115,12 @@ export function summarizeToolExecution(toolName: string, args: any, result: any)
   }
 
   if (toolName === 'retrieveQueryContext') {
-    const nodes = Array.isArray(result.data?.nodes) ? result.data.nodes : [];
-    const chunks = Array.isArray(result.data?.chunks) ? result.data.chunks : [];
+    const nodes = asArray<{ id?: unknown; title?: unknown }>(result.data?.nodes);
+    const chunks = asArray<unknown>(result.data?.chunks);
     if (nodes.length > 0) {
       const labels = nodes
         .slice(0, 3)
-        .map((node: any) => `[NODE:${node.id}:"${ensureString(node.title) || node.id}"]`)
+        .map((node) => `[NODE:${node.id}:"${ensureString(node.title) || node.id}"]`)
         .join(', ');
       return `Retrieved ${nodes.length} node(s)${chunks.length > 0 ? ` and ${chunks.length} chunk(s)` : ''}: ${labels}`;
     }
@@ -104,18 +140,18 @@ export function summarizeToolExecution(toolName: string, args: any, result: any)
   }
 
   if (toolName === 'queryNodes') {
-    const nodes = Array.isArray(result.data?.nodes) ? result.data.nodes : [];
+    const nodes = asArray<{ id?: unknown; title?: unknown; formatted_display?: unknown }>(result.data?.nodes);
     if (nodes.length > 0) {
       const labels = nodes
         .slice(0, 3)
-        .map((node: any) => ensureString(node.formatted_display) || ensureString(node.title) || `[NODE:${node.id}]`)
+        .map((node) => ensureString(node.formatted_display) || ensureString(node.title) || `[NODE:${node.id}]`)
         .join(', ');
       return `Found ${nodes.length} node(s): ${labels}`;
     }
   }
 
   if (toolName === 'queryEdge') {
-    const edges = Array.isArray(result.data?.edges) ? result.data.edges : [];
+    const edges = asArray<{ from_node_id?: unknown; to_node_id?: unknown }>(result.data?.edges);
     if (edges.length > 0) {
       const edge = edges[0];
       return `Found ${edges.length} edge(s), e.g., ${edge.from_node_id} → ${edge.to_node_id}.`;
@@ -128,7 +164,7 @@ export function summarizeToolExecution(toolName: string, args: any, result: any)
   }
 
   if (result.data?.title) {
-    return `Processed "${truncateOrDefault(ensureString(result.data.title), 80, result.data.title)}".`;
+    return `Processed "${truncateOrDefault(ensureString(result.data.title), 80, String(result.data.title))}".`;
   }
 
   if (result.data?.count !== undefined) {
@@ -139,7 +175,7 @@ export function summarizeToolExecution(toolName: string, args: any, result: any)
   try {
     const preview = JSON.stringify(result.data ?? result);
     return truncateOrDefault(preview, 200, fallback);
-  } catch (error) {
+  } catch {
     return fallback;
   }
 }

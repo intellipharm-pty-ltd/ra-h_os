@@ -14,7 +14,7 @@ interface SourceEditorProps {
 function getMarkdown(editor: ReturnType<typeof useEditor>): string {
   if (!editor) return '';
   // tiptap-markdown attaches getMarkdown to storage at runtime
-  const storage = editor.storage as Record<string, any>;
+  const storage = editor.storage as { markdown?: { getMarkdown?: () => string } };
   return storage?.markdown?.getMarkdown?.() ?? editor.getText();
 }
 

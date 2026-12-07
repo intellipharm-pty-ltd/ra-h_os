@@ -26,8 +26,8 @@ async function readEnvLocalFile(): Promise<string> {
   const envPath = getEnvLocalPath();
   try {
     return await fs.readFile(envPath, 'utf8');
-  } catch (error: any) {
-    if (error?.code === 'ENOENT') {
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException)?.code === 'ENOENT') {
       return '';
     }
     throw error;

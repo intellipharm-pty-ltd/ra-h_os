@@ -177,19 +177,6 @@ const userEmailStyle: CSSProperties = {
   wordBreak: 'break-all',
 };
 
-const signOutBtnStyle: CSSProperties = {
-  marginTop: '4px',
-  padding: '8px 12px',
-  background: 'transparent',
-  color: 'var(--settings-text)',
-  border: '1px solid var(--settings-border-strong)',
-  borderRadius: '6px',
-  fontSize: '12px',
-  fontWeight: 500,
-  cursor: 'pointer',
-  transition: 'background 0.15s ease, border-color 0.15s ease',
-};
-
 const contentStyle: CSSProperties = {
   flex: 1,
   display: 'flex',

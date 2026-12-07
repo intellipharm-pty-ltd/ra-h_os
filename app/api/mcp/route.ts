@@ -2,6 +2,18 @@ import { NextRequest, NextResponse } from 'next/server';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import { z } from 'zod';
+import type { Edge, Node } from '@/types/database';
+
+/** Shape of a row returned by /api/nodes/search. */
+interface NodeSearchResult {
+  node_id?: number;
+  nodeId?: number;
+  id?: number;
+  title?: string;
+  source?: string;
+  similarity?: number;
+  score?: number;
+}
 
 export const runtime = 'nodejs';
 export const maxDuration = 30;
@@ -125,7 +137,7 @@ function createServer(request: NextRequest): McpServer {
         content: [{ type: 'text', text: nodes.length === 0 ? 'No existing RA-H nodes mention that topic yet.' : `Found ${nodes.length} node(s) mentioning that topic.` }],
         structuredContent: {
           count: nodes.length,
-          nodes: nodes.map((node: any) => ({
+          nodes: nodes.map((node: Node) => ({
             id: node.id,
             title: node.title,
             source: node.source ?? null,
@@ -231,7 +243,7 @@ function createServer(request: NextRequest): McpServer {
     },
     async ({ nodeIds }) => {
       const uniqueIds = Array.from(new Set(nodeIds.filter((id) => Number.isFinite(id) && id > 0)));
-      const nodes: any[] = [];
+      const nodes: Array<Pick<Node, 'id' | 'title' | 'updated_at'> & { source: string | null; link: string | null }> = [];
 
       for (const id of uniqueIds) {
         try {
@@ -323,7 +335,7 @@ function createServer(request: NextRequest): McpServer {
         content: [{ type: 'text', text: `Found ${edges.length} edge(s).` }],
         structuredContent: {
           count: edges.length,
-          edges: edges.map((edge: any) => ({
+          edges: edges.map((edge: Edge) => ({
             id: edge.id,
             source_id: edge.from_node_id,
             target_id: edge.to_node_id,
@@ -482,7 +494,7 @@ function createServer(request: NextRequest): McpServer {
         content: [{ type: 'text', text: `Found ${results.length} semantically similar result(s).` }],
         structuredContent: {
           count: results.length,
-          results: results.map((result: any) => ({
+          results: results.map((result: NodeSearchResult) => ({
             nodeId: result.node_id || result.nodeId || result.id,
             title: result.title || 'Untitled',
             chunkPreview: (result.source || '').slice(0, 200),
@@ -590,7 +602,7 @@ function createServer(request: NextRequest): McpServer {
         callRaHApi(request, '/api/edges?limit=1').catch(() => ({ count: 0, total: 0 })),
       ]);
 
-      const hubNodes = Array.isArray(hubPayload.data) ? hubPayload.data.map((node: any) => ({
+      const hubNodes = Array.isArray(hubPayload.data) ? hubPayload.data.map((node: Node) => ({
         id: node.id,
         title: node.title,
         description: node.description ?? null,

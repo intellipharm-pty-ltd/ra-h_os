@@ -205,9 +205,9 @@ export default function ThreePanelLayout() {
   const [slotC, setSlotC] = useState<SlotState | null>(null);
   const [slotsRestored, setSlotsRestored] = useState(false);
   const [visiblePaneCount, setVisiblePaneCount] = usePersistentState<number>(VISIBLE_PANE_COUNT_KEY, 2);
-  const [panelAExpanded, setPanelAExpanded] = usePersistentState<boolean>(PANEL_A_EXPANDED_KEY, true);
-  const [panelBExpanded, setPanelBExpanded] = usePersistentState<boolean>(PANEL_B_EXPANDED_KEY, false);
-  const [panelCExpanded, setPanelCExpanded] = usePersistentState<boolean>(PANEL_C_EXPANDED_KEY, false);
+  const [, setPanelAExpanded] = usePersistentState<boolean>(PANEL_A_EXPANDED_KEY, true);
+  const [, setPanelBExpanded] = usePersistentState<boolean>(PANEL_B_EXPANDED_KEY, false);
+  const [, setPanelCExpanded] = usePersistentState<boolean>(PANEL_C_EXPANDED_KEY, false);
   const [panelAWeight, setPanelAWeight] = usePersistentState<number>(PANEL_A_WEIGHT_KEY, 1);
   const [panelBWeight, setPanelBWeight] = usePersistentState<number>(PANEL_B_WEIGHT_KEY, 1);
   const [panelCWeight, setPanelCWeight] = usePersistentState<number>(PANEL_C_WEIGHT_KEY, 1);
@@ -236,7 +236,7 @@ export default function ThreePanelLayout() {
   const [pendingNodes, setPendingNodes] = useState<PendingNode[]>([]);
 
   // Track selected nodes (for context)
-  const [selectedNodes, setSelectedNodes] = useState<Set<number>>(new Set<number>());
+  const [, setSelectedNodes] = useState<Set<number>>(new Set<number>());
   const [focusedNodeId, setFocusedNodeId] = useState<number | null>(null);
   const [isMapFocusSuppressed, setIsMapFocusSuppressed] = useState(false);
 
@@ -246,7 +246,7 @@ export default function ThreePanelLayout() {
   // Event handlers for SSE events
   const [nodesPanelRefresh, setNodesPanelRefresh] = useState(0);
   const [focusPanelRefresh, setFocusPanelRefresh] = useState(0);
-  const [folderViewRefresh, setFolderViewRefresh] = useState(0);
+  const [, setFolderViewRefresh] = useState(0);
 
   const [focusedSkill, setFocusedSkill] = useState<FocusedSkill | null>(null);
   const [autoOpenSkillName, setAutoOpenSkillName] = useState<string | null>(null);
@@ -504,16 +504,6 @@ export default function ThreePanelLayout() {
     setFocusPanelRefresh(prev => prev + 1);
   }, []);
 
-  const getSuggestedPaneType = useCallback((): Exclude<PaneType, 'node'> => {
-    const openTypes = new Set<PaneType>();
-    slotA?.tabs.forEach((tab) => openTypes.add(tab.type));
-    slotB?.tabs.forEach((tab) => openTypes.add(tab.type));
-    slotC?.tabs.forEach((tab) => openTypes.add(tab.type));
-
-    const order: Exclude<PaneType, 'node'>[] = ['map', 'table', 'skills', 'views'];
-    return order.find((paneType) => !openTypes.has(paneType)) || 'map';
-  }, [slotA, slotB, slotC]);
-
   const getSlotState = useCallback((slot: SlotId): SlotState | null => {
     switch (slot) {
       case 'A':
@@ -541,19 +531,6 @@ export default function ThreePanelLayout() {
     [visiblePaneCount]
   );
   const searchModalFilters = useMemo(() => [], []);
-
-  const isPanelExpanded = useCallback((slot: SlotId) => {
-    return visibleSlots.includes(slot);
-  }, [visibleSlots]);
-
-  const setPanelExpanded = useCallback((slot: SlotId, expanded: boolean) => {
-    if (!expanded) {
-      return;
-    }
-
-    const requiredCount = SLOT_ORDER.indexOf(slot) + 1;
-    setVisiblePaneCount((current) => Math.max(current, requiredCount));
-  }, [setVisiblePaneCount]);
 
   const getPanelWeight = useCallback((slot: SlotId) => {
     switch (slot) {
@@ -1061,10 +1038,6 @@ export default function ThreePanelLayout() {
     return { openTabs: nodeIds, activeTab: activeNodeId };
   }, []);
 
-  const handleNodeCreated = useCallback((newNode: Node) => {
-    openNodeFromSlot(newNode.id);
-  }, [openNodeFromSlot]);
-
   const handleNodeDeleted = useCallback((nodeId: number) => {
     const tabId = createTabId('node', nodeId);
     removeTabFromSlot(setSlotA, slotA, tabId);
@@ -1098,15 +1071,6 @@ export default function ThreePanelLayout() {
     updated.splice(toIndex, 0, moved);
     setSlotC(prev => prev ? { ...prev, tabs: updated } : null);
   }, [slotC, setSlotC]);
-
-  const handleFolderViewDataChanged = useCallback(() => {
-    setFolderViewRefresh(prev => prev + 1);
-    setNodesPanelRefresh(prev => prev + 1);
-  }, []);
-
-  const handleNodeOpenFromDimensions = useCallback((nodeId: number) => {
-    openNodeFromSlot(nodeId, 'A');
-  }, [openNodeFromSlot]);
 
   // Handle pane type selection from toolbar — add/focus tab in active slot
   const handlePaneTypeClick = useCallback((paneType: PaneType) => {

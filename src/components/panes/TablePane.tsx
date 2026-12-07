@@ -12,8 +12,6 @@ export interface TablePaneProps extends BasePaneProps {
 
 export default function TablePane({
   slot,
-  isActive,
-  onPaneAction,
   onCollapse,
   onSwapPanes,
   tabBar,

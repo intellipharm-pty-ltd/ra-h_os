@@ -365,20 +365,6 @@ async function handleChatTranscriptQuickAdd(rawInput: string, task: string): Pro
   const baseSummary = summaryResult.summary?.trim() || 'Captured chat transcript. Review the raw transcript for full detail.';
 
   const intentLine = summaryResult.intent?.trim();
-  const progressLine = summaryResult.progress?.trim();
-  const stickingPoints = summaryResult.stickingPoints || [];
-
-  const highlightSection = (summaryResult.highlights?.length ?? 0) > 0
-    ? ['Highlights:', ...summaryResult.highlights!.map((item) => `- ${item}`)].join('\n')
-    : null;
-
-  const followUpSection = (summaryResult.openQuestions?.length ?? 0) > 0
-    ? ['Open Questions:', ...summaryResult.openQuestions!.map((item) => `- ${item}`)].join('\n')
-    : null;
-
-  const stickingSection = stickingPoints.length > 0
-    ? ['Where things felt stuck:', ...stickingPoints.map((item) => `- ${item}`)].join('\n')
-    : null;
 
   const title = deriveChatTitle(transcript, summaryResult.subject);
   const wordCount = transcript.split(/\s+/).filter(Boolean).length;
@@ -462,13 +448,12 @@ export async function enqueueQuickAdd({ rawInput, mode, description }: QuickAddI
   // Run async - fire and forget
   setImmediate(async () => {
     try {
-      let summary: string;
       if (inputType === 'note') {
-        summary = await handleNoteQuickAdd(rawInput, task, description);
+        await handleNoteQuickAdd(rawInput, task, description);
       } else if (inputType === 'chat') {
-        summary = await handleChatTranscriptQuickAdd(rawInput, task);
+        await handleChatTranscriptQuickAdd(rawInput, task);
       } else {
-        summary = await handleExtractionQuickAdd(inputType as ExtractionQuickAddType, rawInput, task);
+        await handleExtractionQuickAdd(inputType as ExtractionQuickAddType, rawInput, task);
       }
 
       console.log(`[QuickAdd] Completed: ${task}`);

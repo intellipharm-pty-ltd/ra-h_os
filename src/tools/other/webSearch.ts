@@ -1,6 +1,15 @@
 import { tool } from 'ai';
 import { z } from 'zod';
 
+/** Result item from the Tavily search API. */
+interface TavilyResult {
+  title?: string;
+  content?: string;
+  url?: string;
+  score?: number;
+  published_date?: string | null;
+}
+
 export const webSearchTool = tool({
   description: 'Search web via Tavily',
   inputSchema: z.object({
@@ -46,7 +55,7 @@ export const webSearchTool = tool({
       console.log('WebSearch: Tavily response received with', data.results?.length || 0, 'results');
       
       // Extract results from Tavily response
-      const results = (data.results || []).map((result: any) => ({
+      const results = ((data.results || []) as TavilyResult[]).map((result) => ({
         title: result.title || 'No title',
         snippet: result.content || 'No description available',
         url: result.url || '',

@@ -70,7 +70,7 @@ export class NodeService {
     const sqlite = getSQLiteClient();
 
     let query = `SELECT COUNT(*) as total FROM nodes n WHERE 1=1`;
-    const params: any[] = [];
+    const params: unknown[] = [];
 
     if (search) {
       query += ` AND (n.title LIKE ? COLLATE NOCASE OR n.description LIKE ? COLLATE NOCASE OR n.source LIKE ? COLLATE NOCASE)`;
@@ -115,7 +115,7 @@ export class NodeService {
       FROM nodes n
       WHERE 1=1
     `;
-    const params: any[] = [];
+    const params: unknown[] = [];
 
     // Text search in title, description, and source (SQLite LIKE with COLLATE NOCASE)
     if (search) {
@@ -296,7 +296,7 @@ export class NodeService {
     sqlite.transaction(() => {
       // Update node columns (only update provided fields)
       const setFields: string[] = [];
-      const params: any[] = [];
+      const params: unknown[] = [];
       
       if (title !== undefined) { setFields.push('title = ?'); params.push(title); }
       if (description !== undefined) { setFields.push('description = ?'); params.push(description); }
@@ -378,7 +378,7 @@ export class NodeService {
     };
   }
 
-  private buildNodeFilterClauses(filters: NodeFilters, alias = 'n'): { clauses: string[]; params: any[] } {
+  private buildNodeFilterClauses(filters: NodeFilters, alias = 'n'): { clauses: string[]; params: unknown[] } {
     const {
       createdAfter,
       createdBefore,
@@ -387,7 +387,7 @@ export class NodeService {
     } = filters;
 
     const clauses: string[] = [];
-    const params: any[] = [];
+    const params: unknown[] = [];
 
     if (createdAfter) { clauses.push(`${alias}.created_at >= ?`); params.push(createdAfter); }
     if (createdBefore) { clauses.push(`${alias}.created_at < ?`); params.push(createdBefore); }

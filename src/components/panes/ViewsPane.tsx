@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import PaneHeader from './PaneHeader';
 import ViewsOverlay from '../views/ViewsOverlay';
-import type { BasePaneProps, PaneAction, PaneType } from './types';
+import type { BasePaneProps } from './types';
 import type { PendingNode } from '../layout/ThreePanelLayout';
 
 export interface ViewsPaneProps extends BasePaneProps {
@@ -16,8 +16,6 @@ export interface ViewsPaneProps extends BasePaneProps {
 
 export default function ViewsPane({
   slot,
-  isActive,
-  onPaneAction,
   onCollapse,
   onSwapPanes,
   tabBar,
@@ -28,10 +26,6 @@ export default function ViewsPane({
   onDismissPending,
 }: ViewsPaneProps) {
   const [toolbarHost, setToolbarHost] = useState<HTMLDivElement | null>(null);
-
-  const handleTypeChange = (type: PaneType) => {
-    onPaneAction?.({ type: 'switch-pane-type', paneType: type });
-  };
 
   return (
     <div style={{
