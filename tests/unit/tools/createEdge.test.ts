@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/services/database/nodes', () => ({
   nodeService: {
@@ -25,10 +25,29 @@ const executeCreateEdge = async (params: any) => {
 };
 
 describe('createEdgeTool', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+  });
+
+  it('refuses to write without explicit user confirmation', async () => {
+    const result = await executeCreateEdge({
+      from_node_id: 1,
+      to_node_id: 2,
+      explanation: 'Source node references the target node directly.',
+      source: 'ai',
+    });
+
+    expect(result.success).toBe(false);
+    expect(result.error).toMatch(/confirmation/i);
+    expect(nodeService.getNodeById).not.toHaveBeenCalled();
+    expect(edgeService.createEdge).not.toHaveBeenCalled();
+  });
+
   it('rejects invalid from_node_id', async () => {
     const result = await executeCreateEdge({
       from_node_id: 0,
       to_node_id: 2,
+      confirmed_by_user: true,
       source: 'ai',
     });
 
@@ -49,6 +68,7 @@ describe('createEdgeTool', () => {
       from_node_id: 1,
       to_node_id: 2,
       explanation: 'Source node references the target node directly.',
+      confirmed_by_user: true,
       source: 'ai',
     });
 
@@ -77,6 +97,7 @@ describe('createEdgeTool', () => {
       from_node_id: 1,
       to_node_id: 2,
       explanation: 'Episode belongs to the podcast represented by the target node.',
+      confirmed_by_user: true,
       source: 'ai',
     });
 

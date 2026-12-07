@@ -47,7 +47,8 @@ describe('queryNodesTool', () => {
     expect(result.data?.count).toBe(0);
   });
 
-  it('respects limit and reports total count', async () => {
+  it('passes the limit to the query and caps results to it', async () => {
+    // The mock ignores the SQL LIMIT, so it returns more rows than asked for.
     vi.mocked(nodeService.getNodes).mockResolvedValueOnce([
       { id: 1, title: 'A', created_at: '', updated_at: '' },
       { id: 2, title: 'B', created_at: '', updated_at: '' },
@@ -57,8 +58,10 @@ describe('queryNodesTool', () => {
       filters: { limit: 1 },
     });
 
+    expect(nodeService.getNodes).toHaveBeenCalledWith(expect.objectContaining({ limit: 1 }));
     expect(result.success).toBe(true);
     expect(result.data?.nodes).toHaveLength(1);
-    expect(result.data?.count).toBe(2);
+    // count reports the nodes returned (the "Found N nodes" message), not a pre-limit total.
+    expect(result.data?.count).toBe(1);
   });
 });
