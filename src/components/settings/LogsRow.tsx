@@ -228,7 +228,7 @@ export default function LogsRow({ log, isEven }: LogsRowProps) {
                     Tool Timings
                   </div>
                   <div style={{ fontSize: '11px', color: 'var(--rah-text-secondary)', display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-                    {metrics.tool_timings.map((tool: any, index: number) => (
+                    {metrics.tool_timings.map((tool, index) => (
                       <span key={`${tool.toolName || 'tool'}-${index}`}>
                         {tool.toolName || 'tool'} {tool.durationMs ?? 0}ms
                       </span>

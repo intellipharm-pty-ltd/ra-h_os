@@ -124,8 +124,8 @@ export class YouTubeExtractor {
         language: 'en'
       };
       
-    } catch (error: any) {
-      throw new Error(`Failed to extract YouTube transcript: ${error.message}`);
+    } catch (error) {
+      throw new Error(`Failed to extract YouTube transcript: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
 
@@ -174,13 +174,13 @@ export class YouTubeExtractor {
         metadata
       };
       
-    } catch (error: any) {
+    } catch (error) {
       return {
         success: false,
         content: '',
         chunk: '',  // Tool expects this field
         metadata: {} as YouTubeMetadata,
-        error: error.message
+        error: error instanceof Error ? error.message : String(error)
       };
     }
   }

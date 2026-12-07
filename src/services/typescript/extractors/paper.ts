@@ -15,7 +15,7 @@ import * as os from 'os';
 interface PaperMetadata {
   title?: string;
   pages: number;
-  info?: any;
+  info?: PdfMetadataInfo;
   text_length: number;
   filename?: string;
   extraction_method?: string;
@@ -421,8 +421,8 @@ export async function runCLI(args: string[]): Promise<void> {
     const result = await extractPaper(url);
     // Output as JSON for compatibility with existing tools
     console.log(JSON.stringify(result, null, 2));
-  } catch (error: any) {
-    console.error('Error:', error.message);
+  } catch (error) {
+    console.error('Error:', error instanceof Error ? error.message : String(error));
     process.exit(1);
   }
 }

@@ -141,7 +141,7 @@ Source: ${node.source || 'No source'}
     const { nodeId, forceReEmbed = false, verbose = false } = options;
 
     let query: string;
-    let params: any[] = [];
+    let params: unknown[] = [];
 
     if (nodeId) {
       // Single node

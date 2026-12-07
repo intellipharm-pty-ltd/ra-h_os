@@ -92,10 +92,11 @@ export const sqliteQueryTool = tool({
       }
 
       // Parse JSON output if requested
-      let data: any = stdout.trim();
-      if (format === 'json' && data) {
+      const output = stdout.trim();
+      let data: unknown = output;
+      if (format === 'json' && output) {
         try {
-          data = JSON.parse(data);
+          data = JSON.parse(output);
         } catch {
           // Keep as string if parse fails
         }
@@ -117,9 +118,9 @@ export const sqliteQueryTool = tool({
         message: `Query returned ${rowCount} row${rowCount !== 1 ? 's' : ''}.`,
       };
 
-    } catch (error: any) {
+    } catch (error) {
       // Handle timeout
-      if (error.killed) {
+      if ((error as { killed?: boolean })?.killed) {
         return {
           success: false,
           error: 'Query timed out after 5 seconds. Try a simpler query or add LIMIT.',
@@ -129,7 +130,7 @@ export const sqliteQueryTool = tool({
 
       return {
         success: false,
-        error: error.message || 'Query execution failed',
+        error: (error instanceof Error && error.message) || 'Query execution failed',
         data: null,
       };
     }

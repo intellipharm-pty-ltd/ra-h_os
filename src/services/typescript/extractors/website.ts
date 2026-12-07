@@ -280,18 +280,18 @@ export class WebsiteExtractor {
       }
 
       console.log('[WebsiteExtractor] Cheerio extraction too short, trying Jina...');
-    } catch (error: any) {
-      if (error.name === 'AbortError') {
+    } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') {
         throw new Error('Request timeout - website took too long to respond');
       }
-      console.log('[WebsiteExtractor] Cheerio failed, trying Jina...', error.message);
+      console.log('[WebsiteExtractor] Cheerio failed, trying Jina...', error instanceof Error ? error.message : String(error));
     }
 
     // Fallback to Jina for JS-rendered sites
     try {
       return await this.extractWithJina(url);
-    } catch (jinaError: any) {
-      throw new Error(`Extraction failed: ${jinaError.message}`);
+    } catch (jinaError) {
+      throw new Error(`Extraction failed: ${jinaError instanceof Error ? jinaError.message : String(jinaError)}`);
     }
   }
 }
@@ -319,8 +319,8 @@ export async function runCLI(args: string[]): Promise<void> {
     const result = await extractWebsite(url);
     // Output as JSON for compatibility with existing tools
     console.log(JSON.stringify(result, null, 2));
-  } catch (error: any) {
-    console.error('Error:', error.message);
+  } catch (error) {
+    console.error('Error:', error instanceof Error ? error.message : String(error));
     process.exit(1);
   }
 }

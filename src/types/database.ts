@@ -39,7 +39,7 @@ export interface Chunk {
   text: string;
   embedding?: number[];
   embedding_type: string;
-  metadata?: any;            // Updated from extras to metadata
+  metadata?: unknown;            // Updated from extras to metadata
   created_at: string;
 }
 
@@ -47,7 +47,7 @@ export interface Edge {
   id: number;
   from_node_id: number;
   to_node_id: number;
-  context?: any;
+  context?: EdgeContextData | null;
   source: EdgeSource;
   created_at: string;
 }
@@ -61,6 +61,9 @@ export type EdgeContextType =
   | 'related_to';  // Default — anything else or when unsure
 
 export type EdgeCreatedVia = 'ui' | 'agent' | 'mcp' | 'workflow' | 'quicklink' | 'quick_capture_auto';
+
+/** Stored edge context: parsed from JSON, so any field may be missing and extra keys may exist. */
+export type EdgeContextData = Partial<EdgeContext> & Record<string, unknown>;
 
 export interface EdgeContext {
   // SYSTEM-INFERRED (AI classifies from explanation + nodes)
@@ -95,7 +98,7 @@ export interface ChunkData {
   text: string;
   embedding?: number[];
   embedding_type: string;
-  metadata?: any;            // Updated from extras
+  metadata?: unknown;            // Updated from extras
 }
 
 export interface EdgeData {
@@ -112,7 +115,7 @@ export interface ChatData {
   assistant_message?: string;
   thread_id: string;
   focused_node_id?: number;  // Updated from focused_item_id
-  metadata?: any;
+  metadata?: unknown;
   embedding?: number[];      // Renamed from content_embedding
 }
 
@@ -126,7 +129,7 @@ export interface NodeConnection {
 export interface DatabaseError {
   message: string;
   code?: string;
-  details?: any;
+  details?: unknown;
 }
 
 export interface Dimension {

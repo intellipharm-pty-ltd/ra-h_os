@@ -1,5 +1,5 @@
 import { getSQLiteClient } from './sqlite-client';
-import { Edge, EdgeContext, EdgeData, EdgeCreatedVia, NodeConnection, Node } from '@/types/database';
+import { Edge, EdgeContext, EdgeData, EdgeCreatedVia, EdgeSource, NodeConnection, Node } from '@/types/database';
 import { eventBroadcaster } from '../events';
 import { nodeService } from './nodes';
 import { z } from 'zod';
@@ -183,12 +183,29 @@ async function autoInferEdge(params: {
   }
 }
 
+/** Raw row shape returned by the node-connections join query. */
+interface NodeConnectionRow {
+  id: number;
+  from_node_id: number;
+  to_node_id: number;
+  context: unknown;
+  source: EdgeSource;
+  created_at: string;
+  connected_node_id: number;
+  connected_node_title: string;
+  connected_node_link?: string;
+  connected_node_source?: string;
+  connected_node_metadata: unknown;
+  connected_node_created_at: string;
+  connected_node_updated_at: string;
+}
+
 export class EdgeService {
   async getEdges(): Promise<Edge[]> {
     const sqlite = getSQLiteClient();
     const result = sqlite.query<Edge>('SELECT * FROM edges ORDER BY created_at DESC');
-    return result.rows.map((row: any) => {
-      let context: any = row.context;
+    return result.rows.map((row) => {
+      let context: unknown = row.context;
       if (typeof context === 'string') {
         try {
           context = JSON.parse(context);
@@ -196,16 +213,16 @@ export class EdgeService {
           // Keep raw context string if JSON parsing fails.
         }
       }
-      return { ...row, context };
+      return { ...row, context: context as Edge['context'] };
     });
   }
 
   async getEdgeById(id: number): Promise<Edge | null> {
     const sqlite = getSQLiteClient();
     const result = sqlite.query<Edge>('SELECT * FROM edges WHERE id = ?', [id]);
-    const row: any = result.rows[0];
+    const row = result.rows[0];
     if (!row) return null;
-    let context: any = row.context;
+    let context: unknown = row.context;
     if (typeof context === 'string') {
       try {
         context = JSON.parse(context);
@@ -213,7 +230,7 @@ export class EdgeService {
         // Keep raw context string if JSON parsing fails.
       }
     }
-    return { ...row, context };
+    return { ...row, context: context as Edge['context'] };
   }
 
   async createEdge(edgeData: EdgeData): Promise<Edge> {
@@ -313,7 +330,7 @@ export class EdgeService {
   private async updateEdgeSQLite(id: number, updates: Partial<Edge>): Promise<Edge> {
     const sqlite = getSQLiteClient();
     const updateFields: string[] = [];
-    const params: any[] = [];
+    const params: unknown[] = [];
 
     // If explanation changes, re-infer classification and write full EdgeContext
     if (Object.prototype.hasOwnProperty.call(updates, 'context') && updates.context && typeof updates.context === 'object') {
@@ -385,7 +402,7 @@ export class EdgeService {
     });
 
     if (Object.prototype.hasOwnProperty.call(updates, 'explanation')) {
-      const rawExplanation = (updates as any).explanation;
+      const rawExplanation = (updates as Partial<Edge> & { explanation?: unknown }).explanation;
       if (typeof rawExplanation === 'string') {
         const explanationError = validateEdgeExplanation(rawExplanation);
         if (explanationError) {
@@ -446,7 +463,7 @@ export class EdgeService {
 
   private async getNodeConnectionsSQLite(nodeId: number): Promise<NodeConnection[]> {
     const sqlite = getSQLiteClient();
-    const result = sqlite.query(`
+    const result = sqlite.query<NodeConnectionRow>(`
       SELECT 
         e.*,
         CASE 
@@ -496,39 +513,9 @@ export class EdgeService {
     return this.mapNodeConnectionsSQLite(result.rows);
   }
 
-  private mapNodeConnections(rows: any[]): NodeConnection[] {
+  private mapNodeConnectionsSQLite(rows: NodeConnectionRow[]): NodeConnection[] {
     return rows.map(row => {
-      const edge: Edge = {
-        id: row.id,
-        from_node_id: row.from_node_id,
-        to_node_id: row.to_node_id,
-        context: row.context,
-        source: row.source,
-        created_at: row.created_at
-      };
-
-      const connected_node: Node = {
-        id: row.connected_node_id,
-        title: row.connected_node_title,
-        link: row.connected_node_link,
-        embedding: undefined, // Not needed for display
-        source: row.connected_node_source,
-        metadata: row.connected_node_metadata,
-        created_at: row.connected_node_created_at,
-        updated_at: row.connected_node_updated_at
-      };
-
-      return {
-        id: edge.id,
-        connected_node,
-        edge
-      };
-    });
-  }
-
-  private mapNodeConnectionsSQLite(rows: any[]): NodeConnection[] {
-    return rows.map(row => {
-      let context: any = row.context;
+      let context: unknown = row.context;
       if (typeof row.context === 'string') {
         const trimmed = row.context.trim();
         if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
@@ -545,7 +532,7 @@ export class EdgeService {
         id: row.id,
         from_node_id: row.from_node_id,
         to_node_id: row.to_node_id,
-        context,
+        context: context as Edge['context'],
         source: row.source,
         created_at: row.created_at
       };
@@ -598,7 +585,7 @@ export class EdgeService {
       LIMIT ?
     `, [limit]);
 
-    return result.rows.map((row: any) => ({
+    return result.rows.map((row) => ({
       node_id: Number(row.node_id),
       connection_count: Number(row.connection_count)
     }));

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useMemo } from 'react';
+import { useCallback, useRef } from 'react';
 
 interface BookFormatterProps {
   content: string;
@@ -33,22 +33,6 @@ export default function BookFormatter({ content, onTextSelect, highlightedText, 
       selection?.removeAllRanges();
     }
   }, [onTextSelect]);
-
-  // Compute all match positions in the full content
-  const matchPositions = useMemo(() => {
-    if (!highlightedText) return [];
-    const positions: number[] = [];
-    const searchText = highlightedText.toLowerCase();
-    const contentLower = content.toLowerCase();
-    let pos = 0;
-    while (pos < contentLower.length) {
-      const index = contentLower.indexOf(searchText, pos);
-      if (index === -1) break;
-      positions.push(index);
-      pos = index + 1;
-    }
-    return positions;
-  }, [content, highlightedText]);
 
   // Track which global match index we're at as we render paragraphs
   const globalMatchCounter = useRef(0);

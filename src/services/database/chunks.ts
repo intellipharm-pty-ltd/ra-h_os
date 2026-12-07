@@ -173,7 +173,7 @@ export class ChunkService {
   private async updateChunkSQLite(id: number, updates: Partial<Chunk>): Promise<Chunk> {
     const sqlite = getSQLiteClient();
     const updateFields: string[] = [];
-    const params: any[] = [];
+    const params: unknown[] = [];
 
     // Build dynamic update query
     Object.entries(updates).forEach(([key, value]) => {
@@ -449,7 +449,7 @@ export class ChunkService {
       GROUP BY node_id
       ORDER BY chunk_count DESC
     `);
-    return result.rows.map((row: any) => ({
+    return result.rows.map((row) => ({
       node_id: Number(row.node_id),
       chunk_count: Number(row.chunk_count)
     }));

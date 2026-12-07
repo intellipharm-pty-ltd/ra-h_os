@@ -227,7 +227,6 @@ function classifyActivity(trace: EvalTrace, categories: string[], toolsUsed: str
 
 function findIssues(trace: EvalTrace, toolsUsed: string[]) {
   const issues: string[] = [];
-  const firstToolArgs = parseObject(trace.toolCalls[0]?.args_json ?? null);
   const firstToolResult = parseObject(trace.toolCalls[0]?.result_json ?? null);
   const firstResultData =
     firstToolResult && typeof firstToolResult.data === 'object' && firstToolResult.data
@@ -476,26 +475,6 @@ export default function EvalsClient({ traces, scenarioList, ingestionGoldenDatas
       avgTokens: average(views.map((view) => view.totalTokens)),
       scenarioPassRate: scenarios.length > 0 ? (successfulScenarios.length / scenarios.length) * 100 : null,
     };
-  }, [views]);
-
-  const reviewQueue = useMemo(
-    () => views.filter((view) => view.needsReview).slice(0, 6),
-    [views]
-  );
-
-  const activityBreakdown = useMemo(() => {
-    const defs: Array<{ key: TraceView['activityType']; label: string }> = [
-      { key: 'adding', label: 'Adding Stuff' },
-      { key: 'interacting', label: 'Interacting With Stuff' },
-      { key: 'memory', label: 'Memory & Profile' },
-      { key: 'scenario', label: 'Scenario Evals' },
-      { key: 'other', label: 'Unclear / Untagged' },
-    ];
-
-    return defs.map((def) => ({
-      ...def,
-      count: views.filter((view) => view.activityType === def.key).length,
-    }));
   }, [views]);
 
   const visibleCoverage = useMemo(() => {

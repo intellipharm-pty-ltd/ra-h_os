@@ -25,13 +25,16 @@ function extractTextFromMessageContent(content: unknown): string {
     .join('\n');
 }
 
-function inferSourceFromContext(params: { title: string; description?: string; source?: string }, context: any): string | undefined {
+function inferSourceFromContext(
+  params: { title: string; description?: string; source?: string },
+  context: { messages?: unknown } | null | undefined
+): string | undefined {
   if (typeof params.source === 'string' && params.source.trim()) {
     return params.source.trim();
   }
 
-  const messages = Array.isArray(context?.messages) ? context.messages : [];
-  const latestUserMessage = [...messages].reverse().find((message: any) => message?.role === 'user');
+  const messages: Array<{ role?: string; content?: unknown } | null> = Array.isArray(context?.messages) ? context.messages : [];
+  const latestUserMessage = [...messages].reverse().find((message) => message?.role === 'user');
   if (!latestUserMessage) {
     return undefined;
   }

@@ -12,12 +12,40 @@ interface ChatLogEntry {
   helper_name: string;
   agent_type: 'orchestrator' | 'executor' | 'planner';
   delegation_id: number | null;
-  metadata: any;
+  metadata: Record<string, unknown>;
+}
+
+/** Normalised tool call captured for logging. */
+interface ToolCallRecord {
+  toolName: string;
+  args: unknown;
+  result: unknown;
+}
+
+/** Loose shape of a tool call as reported by the AI SDK stream result. */
+interface StreamToolCall {
+  toolName?: string;
+  args?: unknown;
+  result?: unknown;
+}
+
+/** The subset of the AI SDK onFinish result this middleware reads. */
+interface StreamFinishResult {
+  text?: string;
+  toolCalls?: StreamToolCall[];
+  steps?: Array<{ toolCalls?: StreamToolCall[] }>;
+}
+
+/** Chat message in either plain-content or parts-based (UI) form. */
+interface ChatMessageLike {
+  role?: string;
+  content?: unknown;
+  parts?: Array<{ type?: string; text?: string }>;
 }
 
 interface StreamMetadata {
   helperName: string;
-  openTabs?: any[];
+  openTabs?: unknown[];
   activeTabId?: number | null;
   currentView?: 'nodes' | 'memory';
   sessionId?: string;
@@ -31,7 +59,7 @@ interface StreamMetadata {
   modelUsed?: string;
   workflowKey?: string;
   workflowNodeId?: number;
-  toolCallsData?: any[];
+  toolCallsData?: ToolCallRecord[];
   backendUsage?: Array<{
     provider: string;
     headers: Record<string, string>;
@@ -60,10 +88,10 @@ function normalizeToolResult(result: unknown): unknown {
   return { value: result };
 }
 
-function collectToolCalls(result: any): any[] | undefined {
-  const collected: any[] = [];
+function collectToolCalls(result: StreamFinishResult | null | undefined): ToolCallRecord[] | undefined {
+  const collected: ToolCallRecord[] = [];
 
-  const pushCall = (call: any) => {
+  const pushCall = (call: StreamToolCall | null | undefined) => {
     if (!call?.toolName) return;
     collected.push({
       toolName: call.toolName,
@@ -77,7 +105,7 @@ function collectToolCalls(result: any): any[] | undefined {
   }
 
   if (Array.isArray(result?.steps)) {
-    result.steps.forEach((step: any) => {
+    result.steps.forEach((step) => {
       if (Array.isArray(step?.toolCalls)) {
         step.toolCalls.forEach(pushCall);
       }
@@ -89,7 +117,7 @@ function collectToolCalls(result: any): any[] | undefined {
 
 export class ChatLoggingMiddleware {
   private static generateThreadId(helperName: string, metadata: StreamMetadata): string {
-    const { activeTabId = null, currentView, sessionId } = metadata;
+    const { activeTabId = null, sessionId } = metadata;
     const timestamp = Date.now();
     const session = sessionId || `session_${timestamp}`;
 
@@ -99,7 +127,7 @@ export class ChatLoggingMiddleware {
     return `${helperName}-general-${session}`;
   }
 
-  private static extractUserMessage(messages: any[]): string | null {
+  private static extractUserMessage(messages: ChatMessageLike[]): string | null {
     const userMessages = messages.filter(m => m.role === 'user');
     const lastUserMessage = userMessages[userMessages.length - 1];
     
@@ -113,8 +141,8 @@ export class ChatLoggingMiddleware {
     // Handle parts-based messages (from frontend)
     if (Array.isArray(lastUserMessage.parts)) {
       const textParts = lastUserMessage.parts
-        .filter((part: any) => part.type === 'text')
-        .map((part: any) => part.text);
+        .filter((part) => part.type === 'text')
+        .map((part) => part.text);
       return textParts.join(' ');
     }
     
@@ -123,14 +151,14 @@ export class ChatLoggingMiddleware {
       return JSON.stringify(lastUserMessage.content);
     }
     
-    return lastUserMessage.content || null;
+    return (lastUserMessage.content as string | null | undefined) || null;
   }
 
   static async logChatInteraction(
     userMessage: string,
     assistantMessage: string,
     metadata: StreamMetadata,
-    messages: any[] = []
+    messages: ChatMessageLike[] = []
   ): Promise<void> {
     try {
       const threadId = this.generateThreadId(metadata.helperName, metadata);
@@ -178,7 +206,7 @@ export class ChatLoggingMiddleware {
           ...((metadata.toolCallsData && metadata.toolCallsData.length > 0) ? {
             tools_used: metadata.usageData?.toolsUsed ?? Array.from(new Set(
               metadata.toolCallsData
-                .map((call: any) => call?.toolName)
+                .map((call) => call?.toolName)
                 .filter((toolName: unknown): toolName is string => typeof toolName === 'string' && toolName.length > 0)
             )),
             tool_calls_count: metadata.usageData?.toolCallsCount ?? metadata.toolCallsData.length,
@@ -236,7 +264,7 @@ export class ChatLoggingMiddleware {
     }
   }
 
-  static createLoggingHandlers(metadata: StreamMetadata, messages: any[]) {
+  static createLoggingHandlers(metadata: StreamMetadata, messages: ChatMessageLike[]) {
     let assistantResponse = '';
     const userMessage = this.extractUserMessage(messages);
     const startedAt = metadata.requestStartedAt ?? Date.now();
@@ -246,10 +274,10 @@ export class ChatLoggingMiddleware {
     let firstChunkAt: number | null = null;
 
     return {
-      onFinish: async (result: any) => {
+      onFinish: async (result: StreamFinishResult) => {
         const { text, toolCalls, steps } = result;
         // Log if we have a user message and either text OR tool activity
-        const hasActivity = Boolean(text || toolCalls?.length > 0 || steps?.length > 0);
+        const hasActivity = Boolean(text || (toolCalls?.length ?? 0) > 0 || (steps?.length ?? 0) > 0);
         
         if (userMessage && hasActivity) {
           // Capture tool calls if present
@@ -330,7 +358,7 @@ export class ChatLoggingMiddleware {
               evalMetadata.toolCallsData
                 ? Array.from(new Set(
                     evalMetadata.toolCallsData
-                      .map((call: any) => call?.toolName)
+                      .map((call) => call?.toolName)
                       .filter((toolName: unknown): toolName is string => typeof toolName === 'string' && toolName.length > 0)
                   ))
                 : null
@@ -341,7 +369,7 @@ export class ChatLoggingMiddleware {
           });
         }
       },
-      onChunk: ({ chunk }: { chunk: any }) => {
+      onChunk: ({ chunk }: { chunk: { type: string; textDelta?: string } }) => {
         if (firstChunkAt === null) {
           firstChunkAt = Date.now();
         }
@@ -356,17 +384,19 @@ export class ChatLoggingMiddleware {
   }
 }
 
-export function withChatLogging(
-  streamConfig: any,
+export function withChatLogging<
+  T extends { onFinish?: (result: StreamFinishResult) => unknown }
+>(
+  streamConfig: T,
   metadata: StreamMetadata,
-  messages: any[]
+  messages: ChatMessageLike[]
 ) {
   const handlers = ChatLoggingMiddleware.createLoggingHandlers(metadata, messages);
   const originalOnFinish = streamConfig.onFinish;
   
   return {
     ...streamConfig,
-    onFinish: async (result: any) => {
+    onFinish: async (result: StreamFinishResult) => {
       // Call original onFinish first (for cache stats)
       if (originalOnFinish) {
         await originalOnFinish(result);

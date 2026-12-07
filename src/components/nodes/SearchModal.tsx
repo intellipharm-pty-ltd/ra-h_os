@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import Chip from '../common/Chip';
 import { getNodeIcon } from '@/utils/nodeIcons';
+import type { Node } from '@/types/database';
 
 interface SearchModalProps {
   isOpen: boolean;
@@ -116,7 +117,7 @@ export default function SearchModal({ isOpen, onClose, onNodeSelect, existingFil
         const result = await response.json();
         
         if (!cancelled && result.success) {
-          const nodeSuggestions: NodeSuggestion[] = result.data.map((node: any) => ({
+          const nodeSuggestions: NodeSuggestion[] = result.data.map((node: Node) => ({
             id: node.id,
             title: node.title,
             link: node.link || undefined,
@@ -219,7 +220,7 @@ export default function SearchModal({ isOpen, onClose, onNodeSelect, existingFil
                 onMouseEnter={() => setSelectedIndex(index)}
                 className={`search-result-item ${index === selectedIndex ? 'selected' : ''}`}
               >
-                <span className="result-icon">{getNodeIcon(suggestion as any, 14)}</span>
+                <span className="result-icon">{getNodeIcon(suggestion as Node, 14)}</span>
                 <span className="result-main">
                   <span className="result-title">{suggestion.title}</span>
                   <span className="result-id">{suggestion.id}</span>
@@ -235,7 +236,7 @@ export default function SearchModal({ isOpen, onClose, onNodeSelect, existingFil
         {/* Empty state */}
         {searchQuery && suggestions.length === 0 && (
           <div className="search-empty">
-            No results for "{searchQuery}"
+            No results for &quot;{searchQuery}&quot;
           </div>
         )}
       </div>

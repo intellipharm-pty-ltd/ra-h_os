@@ -187,7 +187,7 @@ export class UniversalEmbedder {
       FROM chunks
     `);
     
-    const stats = statsStmt.get() as any;
+    const stats = statsStmt.get() as { total_chunks: number; total_nodes: number };
     
     return {
       totalChunks: stats.total_chunks || 0,

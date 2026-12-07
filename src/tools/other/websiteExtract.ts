@@ -116,7 +116,21 @@ export const websiteExtractTool = tool({
         };
       }
 
-      let result: { success: boolean; source?: string; metadata?: any; error?: string };
+      let result: {
+        success: boolean;
+        source?: string;
+        metadata?: {
+          title?: string;
+          author?: string;
+          date?: string;
+          published_date?: string;
+          description?: string;
+          og_image?: string;
+          site_name?: string;
+          extraction_method?: string;
+        };
+        error?: string;
+      };
 
       try {
         const extractionResult = await extractWebsite(url);
@@ -133,10 +147,10 @@ export const websiteExtractTool = tool({
             extraction_method: 'typescript'
           }
         };
-      } catch (error: any) {
+      } catch (error) {
         result = {
           success: false,
-          error: error.message || 'TypeScript extraction failed'
+          error: (error instanceof Error && error.message) || 'TypeScript extraction failed'
         };
       }
 
